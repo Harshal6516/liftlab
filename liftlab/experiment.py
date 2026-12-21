@@ -29,6 +29,14 @@ class Effect:
     p_value: float
 
 
+@dataclass(frozen=True)
+class CupedResult:
+    effect: Effect
+    variance_reduction: float
+    theta: float
+    note: str
+
+
 def srm_check(
     counts: Sequence[int], expected_ratios: Sequence[float], threshold: float = 0.001
 ) -> SRMResult:
@@ -78,6 +86,34 @@ def welch_effect(y_t: np.ndarray, y_c: np.ndarray, alpha: float = 0.05) -> Effec
     result = stats.ttest_ind(y_t, y_c, equal_var=False)
     interval = result.confidence_interval(1 - alpha)
     return Effect(estimate, float(interval.low), float(interval.high), float(result.pvalue))
+
+
+def cuped(y: np.ndarray, x: np.ndarray, treat: np.ndarray, alpha: float = 0.05) -> CupedResult:
+    """Welch effect after removing the part of y explained by pre-experiment behaviour x.
+
+    x must be measured before the experiment. Otherwise the treatment could change x, and
+    the adjustment would remove part of the real effect.
+    """
+    y, x = np.asarray(y, dtype=float), np.asarray(x, dtype=float)
+    treat = np.asarray(treat, dtype=bool)
+    if not len(y) == len(x) == len(treat):
+        raise ValueError("y, x and treat must have the same length")
+
+    note = ""
+    if np.isnan(x).any():
+        note = "Not adjusted: the pre-experiment metric has missing values."
+    elif np.ptp(x) == 0:
+        note = "Not adjusted: the pre-experiment metric is constant."
+    elif np.ptp(y) == 0:
+        note = "Not adjusted: the outcome is constant."
+    if note:
+        return CupedResult(welch_effect(y[treat], y[~treat], alpha), 0.0, 0.0, note)
+
+    centred = x - x.mean()
+    theta = float(centred @ (y - y.mean()) / (centred @ centred))
+    adjusted = y - theta * centred
+    reduction = float(1 - adjusted.var() / y.var())
+    return CupedResult(welch_effect(adjusted[treat], adjusted[~treat], alpha), reduction, theta, "")
 
 
 def bootstrap_ci(

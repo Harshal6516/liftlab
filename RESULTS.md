@@ -87,3 +87,16 @@ Simulation: 10,000 A/A tests with no real effect, 10,000 customers per arm. Fals
 
 Command: `uv run python scripts/run_readout.py`
 <!-- aa_check:end -->
+
+<!-- cuped_hillstrom:start -->
+## cuped_hillstrom
+
+Effect on spend per customer against no email, before and after adjusting for `history` (spend in the year before the test).
+
+| Email | Plain effect (95% CI) | CUPED effect (95% CI) | Variance removed | Correlation of spend with history | inside_plain_ci |
+| --- | --- | --- | --- | --- | --- |
+| Men's email | +$0.77 (+$0.49 to +$1.05) | +$0.77 (+$0.48 to +$1.05) | 0.044% | 0.021 | true |
+| Women's email | +$0.42 (+$0.17 to +$0.68) | +$0.42 (+$0.17 to +$0.68) | 0.038% | 0.020 | true |
+
+Command: `uv run python scripts/run_readout.py`
+<!-- cuped_hillstrom:end -->

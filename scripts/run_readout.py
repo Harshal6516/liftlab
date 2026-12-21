@@ -10,6 +10,7 @@ import pandas as pd
 from liftlab.experiment import (
     bh_correct,
     bootstrap_ci,
+    cuped,
     proportion_effect,
     recommend,
     segment_effects,
@@ -77,6 +78,40 @@ def main() -> None:
         "Effect per customer against no email. Spend is in US dollars; pp = percentage points.\n\n"
         + markdown_table(
             ["Email", "Metric", "Effect", "95% CI", "Bootstrap 95% CI", "p", "Verdict"], rows
+        ),
+    )
+
+    rows = []
+    for arm, label in EMAILS.items():
+        both = df[df["arm"].isin([arm, "control"])]
+        plain = welch_effect(arms[arm]["spend"].to_numpy(), control["spend"].to_numpy())
+        adjusted = cuped(both["spend"], both["history"], both["arm"] == arm)
+        inside = plain.ci_low <= adjusted.effect.estimate <= plain.ci_high
+        rows.append(
+            [
+                label,
+                f"{dollars(plain.estimate)} ({dollars(plain.ci_low)} to {dollars(plain.ci_high)})",
+                f"{dollars(adjusted.effect.estimate)} ({dollars(adjusted.effect.ci_low)} to "
+                f"{dollars(adjusted.effect.ci_high)})",
+                f"{adjusted.variance_reduction:.3%}",
+                f"{both['spend'].corr(both['history']):.3f}",
+                str(inside).lower(),
+            ]
+        )
+    save(
+        "cuped_hillstrom",
+        "Effect on spend per customer against no email, before and after adjusting for "
+        "`history` (spend in the year before the test).\n\n"
+        + markdown_table(
+            [
+                "Email",
+                "Plain effect (95% CI)",
+                "CUPED effect (95% CI)",
+                "Variance removed",
+                "Correlation of spend with history",
+                "inside_plain_ci",
+            ],
+            rows,
         ),
     )
 

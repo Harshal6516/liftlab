@@ -13,6 +13,8 @@ My own explanation of each design decision, written after each task.
 - Segments are corrected together, across both emails. Why not one correction per table?
 - "Significant in segment A, not in B" does not mean A and B differ. Why?
 - The A/A check first failed at 3.7%. Why was it right not to just change the seed?
+- CUPED removed only 0.04% of the variance in spend. Why, and when would it work well?
+- Why must the CUPED covariate be measured before the experiment?
 
 ## Facts recorded during the build
 
@@ -27,3 +29,8 @@ My own explanation of each design decision, written after each task.
   seed 42 it gave 3.7% and failed. The engine's exact false-positive rate for this setup is 5.003%
   (summed over all possible outcomes), and a correct engine fails a 1,000-run check about 13% of
   the time. The 4-6% limits and the seed did not change.
+- CUPED finding (Task 4): variance removed is the squared correlation between the covariate and the
+  outcome. `history` correlates only 0.02 with two-week spend, and 99.1% of customers spent nothing,
+  so CUPED barely helps here. On simulated data where the past predicts the outcome, the same code
+  removes about 80%. The resume must not claim a CUPED gain on Hillstrom.
+- The CUPED estimates match a regression of spend on treatment and history to under $0.001.
