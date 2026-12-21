@@ -155,3 +155,92 @@ The O'Brien-Fleming limit on |z| falls from 8.30 on day 1 to 3.01 on day 7 and 2
 
 Command: `uv run python scripts/run_peeking.py`
 <!-- peeking:end -->
+
+<!-- uplift_hillstrom:start -->
+## uplift_hillstrom
+
+Models were trained on 70% of customers and scored on the other 30%. Qini is normalised: 0 is no better than random, higher is better. Intervals come from resampling the test customers, so they leave out the luck of the training split. A difference counts as real only if its interval excludes zero.
+
+Test customers: 19,201, of whom 174 bought something.
+
+| Outcome | Model | Qini (95% CI) | Qini minus likely buyers (95% CI) | AUUC | Uplift in top 10% | Top 20% | Top 30% |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Men's email: visit | T-learner | +0.024 (-0.020 to +0.072) | -0.049 (-0.095 to -0.002) | 0.523 | +8.54 pp | +8.76 pp | +8.21 pp |
+| Men's email: visit | X-learner | +0.020 (-0.024 to +0.067) | -0.053 (-0.098 to -0.009) | 0.517 | +9.63 pp | +7.85 pp | +7.79 pp |
+| Men's email: visit | Likely buyers | +0.073 (+0.027 to +0.115) | – | 0.570 | +9.83 pp | +10.68 pp | +9.87 pp |
+| Men's email: visit | Random | -0.001 (-0.044 to +0.045) | -0.074 (-0.136 to -0.013) | 0.500 | +8.17 pp | +7.53 pp | +7.36 pp |
+| Women's email: visit | T-learner | +0.119 (+0.044 to +0.212) | +0.006 (-0.070 to +0.089) | 0.617 | +8.34 pp | +7.79 pp | +6.53 pp |
+| Women's email: visit | X-learner | +0.144 (+0.066 to +0.236) | +0.031 (-0.045 to +0.118) | 0.644 | +7.77 pp | +7.43 pp | +7.96 pp |
+| Women's email: visit | Likely buyers | +0.113 (+0.040 to +0.185) | – | 0.611 | +8.93 pp | +7.39 pp | +6.78 pp |
+| Women's email: visit | Random | +0.070 (-0.005 to +0.155) | -0.043 (-0.148 to +0.065) | 0.566 | +8.44 pp | +6.30 pp | +4.99 pp |
+| Men's email: conversion | T-learner | +0.044 (-0.106 to +0.245) | +0.001 (-0.099 to +0.121) | 0.541 | +1.39 pp | +0.72 pp | +0.66 pp |
+| Men's email: conversion | X-learner | -0.069 (-0.242 to +0.086) | -0.113 (-0.260 to -0.001) | 0.429 | +0.99 pp | +0.91 pp | +0.65 pp |
+| Men's email: conversion | Likely buyers | +0.043 (-0.111 to +0.222) | – | 0.540 | +1.57 pp | +1.08 pp | +0.79 pp |
+| Men's email: conversion | Random | +0.096 (-0.036 to +0.272) | +0.053 (-0.165 to +0.265) | 0.597 | +0.83 pp | +1.01 pp | +1.33 pp |
+| Women's email: conversion | T-learner | +0.066 (-0.277 to +1.259) | -0.129 (-0.670 to +0.336) | 0.569 | +1.24 pp | +0.95 pp | +0.64 pp |
+| Women's email: conversion | X-learner | +0.088 (-0.221 to +1.448) | -0.107 (-0.683 to +0.420) | 0.590 | +1.25 pp | +1.01 pp | +0.84 pp |
+| Women's email: conversion | Likely buyers | +0.195 (-0.106 to +1.399) | – | 0.701 | +1.10 pp | +0.90 pp | +0.79 pp |
+| Women's email: conversion | Random | -0.081 (-0.897 to +0.303) | -0.277 (-2.096 to +0.100) | 0.416 | +0.59 pp | +0.15 pp | +0.04 pp |
+
+Command: `uv run python scripts/run_uplift.py --dataset hillstrom`
+<!-- uplift_hillstrom:end -->
+
+<!-- hillstrom_policy:start -->
+## hillstrom_policy
+
+Extra purchases per 1,000 customers, compared with sending no email, estimated on the 19,201 test customers. Each policy uses predicted uplift in conversion and sends nothing when neither email is predicted to help.
+
+| Policy | Who gets what | Extra purchases (95% CI) | Versus one email for all |
+| --- | --- | --- | --- |
+| Send everyone the men's email | 100% mens, 0% womens, 0% none | +6.7 (+3.6 to +10.1) | – |
+| T-learner picks per customer | 58% mens, 29% womens, 13% none | +4.7 (+2.0 to +7.8) | -2.1 (-4.5 to +0.3) |
+| X-learner picks per customer | 58% mens, 30% womens, 12% none | +3.7 (+1.2 to +6.8) | -3.0 (-5.6 to -0.6) |
+
+Command: `uv run python scripts/run_uplift.py --dataset hillstrom`
+<!-- hillstrom_policy:end -->
+
+<!-- uplift_criteo_sample:start -->
+## uplift_criteo_sample
+
+1,000,000 users: 850,000 shown ads, 150,000 not. Sampling keeps the original split, so the split is checked on the full data.
+
+Models were trained on 70% of customers and scored on the other 30%. Qini is normalised: 0 is no better than random, higher is better. Intervals come from resampling the test customers, so they leave out the luck of the training split. A difference counts as real only if its interval excludes zero.
+
+Test users: 299,999, of whom 875 converted.
+
+| Outcome | Model | Qini (95% CI) | Qini minus likely buyers (95% CI) | AUUC | Uplift in top 10% | Top 20% | Top 30% |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| visit | T-learner | +0.294 (+0.215 to +0.372) | -0.026 (-0.103 to +0.066) | 0.791 | +5.74 pp | +3.92 pp | +2.89 pp |
+| visit | X-learner | +0.337 (+0.275 to +0.427) | +0.018 (-0.056 to +0.112) | 0.834 | +6.32 pp | +4.29 pp | +3.02 pp |
+| visit | Likely buyers | +0.319 (+0.281 to +0.346) | – | 0.817 | +4.32 pp | +3.93 pp | +2.95 pp |
+| visit | Random | -0.025 (-0.075 to +0.016) | -0.344 (-0.399 to -0.287) | 0.475 | +1.29 pp | +1.09 pp | +0.98 pp |
+| conversion | T-learner | +0.249 (+0.097 to +0.444) | -0.161 (-0.307 to +0.029) | 0.747 | +0.73 pp | +0.42 pp | +0.30 pp |
+| conversion | X-learner | +0.150 (-0.007 to +0.266) | -0.260 (-0.408 to -0.141) | 0.648 | +0.58 pp | +0.34 pp | +0.26 pp |
+| conversion | Likely buyers | +0.411 (+0.351 to +0.450) | – | 0.907 | +0.82 pp | +0.53 pp | +0.35 pp |
+| conversion | Random | -0.086 (-0.239 to +0.033) | -0.497 (-0.642 to -0.381) | 0.414 | +0.14 pp | +0.10 pp | +0.09 pp |
+
+Command: `uv run python scripts/run_uplift.py --dataset criteo --sample 1000000`
+<!-- uplift_criteo_sample:end -->
+
+<!-- uplift_criteo_full:start -->
+## uplift_criteo_full
+
+13,979,592 users: 11,882,655 shown ads, 2,096,937 not. Split check against 85/15: p = 0.999 (passed).
+
+Models were trained on 70% of customers and scored on the other 30%. Qini is normalised: 0 is no better than random, higher is better. Intervals come from resampling the test customers, so they leave out the luck of the training split. A difference counts as real only if its interval excludes zero.
+
+Test users: 4,193,878, of whom 12,232 converted.
+
+| Outcome | Model | Qini (95% CI) | Qini minus likely buyers (95% CI) | AUUC | Uplift in top 10% | Top 20% | Top 30% |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| visit | T-learner | +0.342 (+0.320 to +0.359) | -0.001 (-0.019 to +0.018) | 0.839 | +6.03 pp | +3.83 pp | +2.86 pp |
+| visit | X-learner | +0.367 (+0.351 to +0.382) | +0.024 (+0.008 to +0.041) | 0.863 | +6.42 pp | +3.97 pp | +2.92 pp |
+| visit | Likely buyers | +0.343 (+0.336 to +0.351) | – | 0.840 | +5.27 pp | +3.75 pp | +2.89 pp |
+| visit | Random | +0.006 (-0.010 to +0.020) | -0.337 (-0.354 to -0.320) | 0.506 | +1.12 pp | +1.05 pp | +1.05 pp |
+| conversion | T-learner | +0.294 (+0.256 to +0.334) | -0.116 (-0.155 to -0.072) | 0.791 | +0.72 pp | +0.44 pp | +0.31 pp |
+| conversion | X-learner | +0.360 (+0.330 to +0.383) | -0.050 (-0.081 to -0.026) | 0.857 | +0.80 pp | +0.46 pp | +0.33 pp |
+| conversion | Likely buyers | +0.410 (+0.395 to +0.423) | – | 0.907 | +0.84 pp | +0.50 pp | +0.36 pp |
+| conversion | Random | +0.002 (-0.027 to +0.030) | -0.408 (-0.435 to -0.379) | 0.502 | +0.11 pp | +0.12 pp | +0.11 pp |
+
+Command: `uv run python scripts/run_uplift.py --dataset criteo --full`
+<!-- uplift_criteo_full:end -->

@@ -21,6 +21,9 @@ My own explanation of each design decision, written after each task.
 - Why does checking daily and stopping at the first p < 0.05 give far more than 5% false winners?
 - Why are the O'Brien-Fleming limits so strict early and close to 1.96 at the end?
 - What do you give up by using these limits instead of testing once at the end?
+- What is the difference between a "likely buyer" and a "persuadable" customer?
+- Why might the likely-buyer model beat uplift models on conversions but not on visits?
+- Sending everyone the men's email beat picking per customer. What would you tell the manager?
 
 ## Facts recorded during the build
 
@@ -56,3 +59,17 @@ My own explanation of each design decision, written after each task.
   - The plan guessed the last limit would be at most 2.10. It is 2.103, so the test allows 2.11.
   - The study runs 10,000 simulated tests, not 1,000, for the same reason as the A/A check.
 - The chart uses matplotlib, which CausalML already installs. It is not listed in pyproject.toml.
+- Uplift findings (Task 7):
+  - Full Criteo: the X-learner beats the likely-buyer model on visits (Qini 0.367 vs 0.343) and loses
+    on conversions (0.360 vs 0.410). Both gaps have intervals that exclude zero. The resume must
+    give both results, or name visits explicitly.
+  - Hillstrom has only 174 buyers in the test set, so conversion rankings are mostly noise. Picking
+    an email per customer did worse than sending everyone the men's email.
+  - Model settings were fixed in advance. They were not tuned after seeing test results.
+- Full Criteo run: 870 seconds, 3.8 GB peak memory (13,979,592 users, one Windows laptop).
+- Bug found by the split check: asking for 1,000,000 sampled users returned 577, because group size x
+  sample size overflowed Polars' 32-bit lengths. Fixed, with a regression test.
+- Additions to the plan (Task 7): bootstrap intervals for Qini and for the gap to the likely-buyer
+  model, because a single Qini number hides how noisy it is.
+- Criteo download: the connection to Hugging Face was often reset. The file was fetched with curl and
+  its SHA-256 matches the published one (2716e1bf...f616dc).
