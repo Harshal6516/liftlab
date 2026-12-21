@@ -100,3 +100,40 @@ Effect on spend per customer against no email, before and after adjusting for `h
 
 Command: `uv run python scripts/run_readout.py`
 <!-- cuped_hillstrom:end -->
+
+<!-- planning_hillstrom:start -->
+## planning_hillstrom
+
+Was Hillstrom big enough? With 21,306 customers in the smallest arm and a 0.57% baseline, it could reliably detect a rise in conversion of **+0.22 pp** or more (80% power, 5% significance).
+
+| Email | Observed effect on conversion | Customers per arm to detect it | Same, with CUPED | Customers per arm in the test |
+| --- | --- | --- | --- | --- |
+| Men's email | +0.68 pp | 3,066 | 3,064 | 21,306 |
+| Women's email | +0.31 pp | 11,723 | 11,716 | 21,306 |
+
+Judge the design by the detectable rise above. The table uses effects seen in this same test, so it helps size a follow-up test but does not prove this one was well sized.
+
+Command: `uv run python scripts/run_planning.py`
+<!-- planning_hillstrom:end -->
+
+<!-- decision_hillstrom:start -->
+## decision_hillstrom
+
+Primary metric: conversion. Guardrails: spend per customer and visits. Conversion and visits are shown as rates (0.01 = 1 percentage point); spend is in US dollars.
+
+**Men's email: Ship: the effect is positive and its 95% CI excludes zero.**
+
+- primary metric: better (+0.006805, 95% CI +0.005 to +0.00861)
+- guardrail spend: better (+0.7698, 95% CI +0.4851 to +1.055)
+- guardrail visit: better (+0.07659, 95% CI +0.06995 to +0.08323)
+
+**Women's email: Ship: the effect is positive and its 95% CI excludes zero.**
+
+- primary metric: better (+0.003111, 95% CI +0.001499 to +0.004723)
+- guardrail spend: better (+0.4244, 95% CI +0.169 to +0.6799)
+- guardrail visit: better (+0.04523, 95% CI +0.03889 to +0.05157)
+
+Hillstrom has no unsubscribe data, a guardrail a real email test would need.
+
+Command: `uv run python scripts/run_planning.py`
+<!-- decision_hillstrom:end -->

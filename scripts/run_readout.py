@@ -18,25 +18,13 @@ from liftlab.experiment import (
     srm_check,
     welch_effect,
 )
+from liftlab.formatting import dollars, markdown_table, points
 from liftlab.metrics import SEGMENT_COLUMNS, connect
 from liftlab.results import write_section
 
 ROOT = Path(__file__).parent.parent
 COMMAND = "uv run python scripts/run_readout.py"
 EMAILS = {"mens": "Men's email", "womens": "Women's email"}
-
-
-def markdown_table(header: list[str], rows: list[list[str]]) -> str:
-    lines = [header, ["---"] * len(header), *rows]
-    return "\n".join("| " + " | ".join(line) + " |" for line in lines)
-
-
-def points(value: float) -> str:
-    return f"{100 * value:+.2f} pp"
-
-
-def dollars(value: float) -> str:
-    return f"{'-' if value < 0 else '+'}${abs(value):.2f}"
 
 
 def save(name: str, body: str) -> None:

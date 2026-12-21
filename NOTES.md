@@ -15,6 +15,9 @@ My own explanation of each design decision, written after each task.
 - The A/A check first failed at 3.7%. Why was it right not to just change the seed?
 - CUPED removed only 0.04% of the variance in spend. Why, and when would it work well?
 - Why must the CUPED covariate be measured before the experiment?
+- What are power and the minimum detectable effect, in one sentence each?
+- Why is it circular to judge a test's size by the effect that same test found?
+- Why can a guardrail showing "no clear change" still hide some harm?
 
 ## Facts recorded during the build
 
@@ -34,3 +37,10 @@ My own explanation of each design decision, written after each task.
   so CUPED barely helps here. On simulated data where the past predicts the outcome, the same code
   removes about 80%. The resume must not claim a CUPED gain on Hillstrom.
 - The CUPED estimates match a regression of spend on treatment and history to under $0.001.
+- Planning (Task 5): Hillstrom could reliably detect a rise in conversion of 0.22 points. The plan
+  asked whether it was powered for the observed effect; RESULTS.md answers with the detectable rise
+  instead, because using the observed effect is circular.
+- A simulation test confirms the sample-size formula: tests of the planned size find a real effect
+  about 80% of the time.
+- Limit: a guardrail blocks shipping only when its whole 95% interval is on the bad side. A stricter
+  version would set the largest acceptable harm in advance (a non-inferiority test).
