@@ -18,6 +18,9 @@ My own explanation of each design decision, written after each task.
 - What are power and the minimum detectable effect, in one sentence each?
 - Why is it circular to judge a test's size by the effect that same test found?
 - Why can a guardrail showing "no clear change" still hide some harm?
+- Why does checking daily and stopping at the first p < 0.05 give far more than 5% false winners?
+- Why are the O'Brien-Fleming limits so strict early and close to 1.96 at the end?
+- What do you give up by using these limits instead of testing once at the end?
 
 ## Facts recorded during the build
 
@@ -44,3 +47,12 @@ My own explanation of each design decision, written after each task.
   about 80% of the time.
 - Limit: a guardrail blocks shipping only when its whole 95% interval is on the bad side. A stricter
   version would set the largest acceptable harm in advance (a non-inferiority test).
+- Changes from the plan (Task 6):
+  - The stopping limits are computed by numerical integration, not simulation. The first of 14 looks
+    may spend about 1 in 10^16, which 200,000 simulated paths cannot measure.
+  - The plan's spending formula used the full 5% at once. The standard tables apply it to 2.5% per
+    side, so the code does too, and it matches the published limits for 1, 2 and 5 looks. Both
+    versions keep false winners at 5%.
+  - The plan guessed the last limit would be at most 2.10. It is 2.103, so the test allows 2.11.
+  - The study runs 10,000 simulated tests, not 1,000, for the same reason as the A/A check.
+- The chart uses matplotlib, which CausalML already installs. It is not listed in pyproject.toml.

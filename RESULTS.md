@@ -137,3 +137,21 @@ Hillstrom has no unsubscribe data, a guardrail a real email test would need.
 
 Command: `uv run python scripts/run_planning.py`
 <!-- decision_hillstrom:end -->
+
+<!-- peeking:start -->
+## peeking
+
+Simulation: 10,000 tests with no real effect, 14 days, 1,000 new customers per arm per day, 10% base rate. Every winner here is a false one.
+
+| Stopping rule | False-positive rate |
+| --- | --- |
+| Check once, on day 14 | 5.3% |
+| Check daily, stop at the first p < 0.05 | 22.5% |
+| Check daily, stop at the O'Brien-Fleming limit | 5.3% |
+
+The O'Brien-Fleming limit on |z| falls from 8.30 on day 1 to 3.01 on day 7 and 2.10 on day 14; the usual limit is 1.96.
+
+![False winners by day](reports/figures/peeking.png)
+
+Command: `uv run python scripts/run_peeking.py`
+<!-- peeking:end -->
