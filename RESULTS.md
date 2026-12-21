@@ -1,3 +1,89 @@
 # LiftLab results
 
 Every number here is produced by the command listed under it.
+
+<!-- srm_hillstrom:start -->
+## srm_hillstrom
+
+Arm sizes: control 21,306, mens 21,307, womens 21,387. Planned split: equal thirds.
+
+Chi-square 0.203, p = 0.904: **passed** (fails below p = 0.001).
+
+Command: `uv run python scripts/run_readout.py`
+<!-- srm_hillstrom:end -->
+
+<!-- effects_hillstrom:start -->
+## effects_hillstrom
+
+Effect per customer against no email. Spend is in US dollars; pp = percentage points.
+
+| Email | Metric | Effect | 95% CI | Bootstrap 95% CI | p | Verdict |
+| --- | --- | --- | --- | --- | --- | --- |
+| Men's email | visit | +7.66 pp | +7.00 pp to +8.32 pp | – | 2.7e-113 | Ship |
+| Men's email | conversion | +0.68 pp | +0.50 pp to +0.86 pp | – | 1.5e-13 | Ship |
+| Men's email | spend | +$0.77 | +$0.49 to +$1.05 | +$0.51 to +$1.06 | 1.2e-07 | Ship |
+| Women's email | visit | +4.52 pp | +3.89 pp to +5.16 pp | – | 1.9e-44 | Ship |
+| Women's email | conversion | +0.31 pp | +0.15 pp to +0.47 pp | – | 0.00016 | Ship |
+| Women's email | spend | +$0.42 | +$0.17 to +$0.68 | +$0.16 to +$0.68 | 0.0011 | Ship |
+
+Command: `uv run python scripts/run_readout.py`
+<!-- effects_hillstrom:end -->
+
+<!-- segments_hillstrom:start -->
+## segments_hillstrom
+
+Effect on conversion inside 38 email-segment pairs, with one Benjamini-Hochberg correction across all of them. Significant before correction: 28; after: 27.
+
+A significant segment next to a non-significant one does not prove that the two segments respond differently.
+
+| Email | Segment | Effect | 95% CI (uncorrected) | Adjusted p | Significant |
+| --- | --- | --- | --- | --- | --- |
+| Men's email | history_segment = 1) $0 - $100 | +0.50 pp | +0.24 pp to +0.76 pp | 0.0004 | yes |
+| Men's email | history_segment = 2) $100 - $200 | +0.48 pp | +0.16 pp to +0.81 pp | 0.0073 | yes |
+| Men's email | history_segment = 3) $200 - $350 | +0.85 pp | +0.39 pp to +1.30 pp | 0.00067 | yes |
+| Men's email | history_segment = 4) $350 - $500 | +0.87 pp | +0.12 pp to +1.62 pp | 0.033 | yes |
+| Men's email | history_segment = 5) $500 - $750 | +0.83 pp | +0.16 pp to +1.51 pp | 0.024 | yes |
+| Men's email | history_segment = 6) $750 - $1,000 | +2.00 pp | +0.68 pp to +3.32 pp | 0.0062 | yes |
+| Men's email | history_segment = 7) $1,000 + | +0.93 pp | -0.87 pp to +2.73 pp | 0.35 | no |
+| Men's email | zip_code = Rural | +0.53 pp | +0.02 pp to +1.04 pp | 0.057 | no |
+| Men's email | zip_code = Surburban | +0.74 pp | +0.48 pp to +1.01 pp | 3e-07 | yes |
+| Men's email | zip_code = Urban | +0.66 pp | +0.38 pp to +0.95 pp | 2.1e-05 | yes |
+| Men's email | channel = Multichannel | +1.02 pp | +0.42 pp to +1.61 pp | 0.0018 | yes |
+| Men's email | channel = Phone | +0.55 pp | +0.29 pp to +0.80 pp | 0.0001 | yes |
+| Men's email | channel = Web | +0.72 pp | +0.45 pp to +0.99 pp | 2e-06 | yes |
+| Men's email | newbie = 0 | +0.62 pp | +0.34 pp to +0.90 pp | 4.7e-05 | yes |
+| Men's email | newbie = 1 | +0.74 pp | +0.51 pp to +0.97 pp | 1.1e-08 | yes |
+| Men's email | mens = 0 | +0.57 pp | +0.32 pp to +0.82 pp | 3.8e-05 | yes |
+| Men's email | mens = 1 | +0.77 pp | +0.51 pp to +1.02 pp | 6.1e-08 | yes |
+| Men's email | womens = 0 | +0.60 pp | +0.34 pp to +0.86 pp | 2.8e-05 | yes |
+| Men's email | womens = 1 | +0.74 pp | +0.49 pp to +0.99 pp | 6.5e-08 | yes |
+| Women's email | history_segment = 1) $0 - $100 | +0.38 pp | +0.13 pp to +0.63 pp | 0.0059 | yes |
+| Women's email | history_segment = 2) $100 - $200 | +0.37 pp | +0.06 pp to +0.68 pp | 0.03 | yes |
+| Women's email | history_segment = 3) $200 - $350 | -0.07 pp | -0.42 pp to +0.28 pp | 0.71 | no |
+| Women's email | history_segment = 4) $350 - $500 | -0.22 pp | -0.82 pp to +0.39 pp | 0.51 | no |
+| Women's email | history_segment = 5) $500 - $750 | +1.02 pp | +0.33 pp to +1.71 pp | 0.0076 | yes |
+| Women's email | history_segment = 6) $750 - $1,000 | +0.87 pp | -0.21 pp to +1.94 pp | 0.15 | no |
+| Women's email | history_segment = 7) $1,000 + | +1.13 pp | -0.76 pp to +3.01 pp | 0.28 | no |
+| Women's email | zip_code = Rural | +0.33 pp | -0.15 pp to +0.82 pp | 0.21 | no |
+| Women's email | zip_code = Surburban | +0.26 pp | +0.03 pp to +0.48 pp | 0.033 | yes |
+| Women's email | zip_code = Urban | +0.36 pp | +0.10 pp to +0.62 pp | 0.011 | yes |
+| Women's email | channel = Multichannel | +0.71 pp | +0.15 pp to +1.26 pp | 0.021 | yes |
+| Women's email | channel = Phone | +0.17 pp | -0.05 pp to +0.40 pp | 0.17 | no |
+| Women's email | channel = Web | +0.34 pp | +0.10 pp to +0.59 pp | 0.011 | yes |
+| Women's email | newbie = 0 | +0.09 pp | -0.15 pp to +0.34 pp | 0.49 | no |
+| Women's email | newbie = 1 | +0.53 pp | +0.31 pp to +0.74 pp | 7.5e-06 | yes |
+| Women's email | mens = 0 | +0.51 pp | +0.26 pp to +0.76 pp | 0.00015 | yes |
+| Women's email | mens = 1 | +0.15 pp | -0.06 pp to +0.36 pp | 0.21 | no |
+| Women's email | womens = 0 | +0.06 pp | -0.15 pp to +0.28 pp | 0.58 | no |
+| Women's email | womens = 1 | +0.51 pp | +0.28 pp to +0.75 pp | 6.1e-05 | yes |
+
+Command: `uv run python scripts/run_readout.py`
+<!-- segments_hillstrom:end -->
+
+<!-- aa_check:start -->
+## aa_check
+
+Simulation: 10,000 A/A tests with no real effect, 10,000 customers per arm. False-positive rate: **5.0%** (expected about 5%; the tests fail outside 4-6%).
+
+Command: `uv run python scripts/run_readout.py`
+<!-- aa_check:end -->

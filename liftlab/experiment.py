@@ -7,7 +7,9 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 import numpy as np
+import pandas as pd
 from scipy import stats
+from statsmodels.stats.multitest import multipletests
 
 BOOTSTRAP_BATCH = 50
 
@@ -106,3 +108,64 @@ def recommend(srm: SRMResult, effect: Effect) -> str:
     if effect.ci_high < 0:
         return "Don't ship: the effect is negative and its 95% CI excludes zero."
     return "Keep running: the 95% CI includes zero."
+
+
+def bh_correct(p_values: Sequence[float], alpha: float = 0.05) -> tuple[np.ndarray, np.ndarray]:
+    """Benjamini-Hochberg correction. Returns (adjusted p-values, significant?)."""
+    p_values = np.asarray(p_values, dtype=float)
+    adjusted = np.full(len(p_values), np.nan)
+    reject = np.zeros(len(p_values), dtype=bool)
+    tested = ~np.isnan(p_values)
+    if tested.any():
+        reject[tested], adjusted[tested], _, _ = multipletests(
+            p_values[tested], alpha=alpha, method="fdr_bh"
+        )
+    return adjusted, reject
+
+
+def segment_effects(
+    df: pd.DataFrame, segment_col: str, treat_arm: str, metric: str
+) -> pd.DataFrame:
+    """Effect of one arm vs control inside each segment, corrected across the segments."""
+    effect_of = proportion_effect if df[metric].isin([0, 1]).all() else welch_effect
+
+    rows = []
+    for segment, group in df.groupby(segment_col):
+        treated = group.loc[group["arm"] == treat_arm, metric].to_numpy()
+        control = group.loc[group["arm"] == "control", metric].to_numpy()
+        if min(len(treated), len(control)) < 2:
+            effect, note = Effect(np.nan, np.nan, np.nan, np.nan), "insufficient data"
+        else:
+            effect, note = effect_of(treated, control), ""
+        rows.append(
+            {
+                "segment": segment,
+                "n_t": len(treated),
+                "n_c": len(control),
+                "estimate": effect.estimate,
+                "ci_low": effect.ci_low,
+                "ci_high": effect.ci_high,
+                "p_value": effect.p_value,
+                "note": note,
+            }
+        )
+
+    result = pd.DataFrame(rows)
+    result["p_adj"], result["significant"] = bh_correct(result["p_value"])
+    return result[[c for c in result if c != "note"] + ["note"]]
+
+
+def simulate_aa(
+    n_sims: int = 10_000,
+    n_per_arm: int = 10000,
+    base_rate: float = 0.1,
+    alpha: float = 0.05,
+    seed: int = 42,
+) -> float:
+    """Share of simulated tests with no real effect that still come out significant."""
+    rng = np.random.default_rng(seed)
+    false_alarms = 0
+    for _ in range(n_sims):
+        arm_a, arm_b = rng.random((2, n_per_arm)) < base_rate
+        false_alarms += proportion_effect(arm_a, arm_b).p_value < alpha
+    return false_alarms / n_sims
