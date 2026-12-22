@@ -24,6 +24,8 @@ My own explanation of each design decision, written after each task.
 - What is the difference between a "likely buyer" and a "persuadable" customer?
 - Why might the likely-buyer model beat uplift models on conversions but not on visits?
 - Sending everyone the men's email beat picking per customer. What would you tell the manager?
+- Why does the simulator count extra sales instead of all sales by the contacted customers?
+- The random strategy earned the most of the three that fit the budget. Does that prove random is best?
 
 ## Facts recorded during the build
 
@@ -73,3 +75,12 @@ My own explanation of each design decision, written after each task.
   model, because a single Qini number hides how noisy it is.
 - Criteo download: the connection to Hugging Face was often reset. The file was fetched with curl and
   its SHA-256 matches the published one (2716e1bf...f616dc).
+- Profit findings (Task 8), men's email, Rs 50,000 budget:
+  - Neither the uplift nor the likely-buyer ranking is clearly better than random. The ranges are
+    wide because only 174 test customers bought something. The resume must not claim extra profit.
+  - Break-even: at Rs 10 per contact, emailing everyone pays only if an extra sale earns at least
+    about Rs 1,490 (10 / 0.0067 extra sales per customer).
+  - Rs 10 per contact and Rs 2,500 per sale are assumptions, chosen before seeing any result.
+- Choices in Task 8: "random" uses the average effect of all test customers, not one random draw,
+  which would be judged on luck. The uplift strategy uses the X-learner, as the spec says, and was
+  not switched after seeing the scores. A budget too small to estimate an effect gives an error.

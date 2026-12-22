@@ -244,3 +244,20 @@ Test users: 4,193,878, of whom 12,232 converted.
 
 Command: `uv run python scripts/run_uplift.py --dataset criteo --full`
 <!-- uplift_criteo_full:end -->
+
+<!-- roi_fixed_budget:start -->
+## roi_fixed_budget
+
+Men's email, 12,784 test customers. Budget ₹50,000, cost per contact ₹10, profit per extra sale before contact costs ₹2,500. The cost and the profit per sale are assumptions, not Hillstrom data.
+
+| Who is contacted | Customers | Spend | Extra sales | Profit (95% range) | Profit versus random (95% range) |
+| --- | --- | --- | --- | --- | --- |
+| Highest uplift (X-learner) | 5,000 | ₹50,000 | 27.8 | ₹19,520 (-₹44,738 to ₹78,632) | -₹14,569 (-₹69,023 to ₹30,581) |
+| Likely buyers | 5,000 | ₹50,000 | 29.2 | ₹22,938 (-₹40,175 to ₹92,855) | -₹11,152 (-₹60,265 to ₹40,817) |
+| Everyone | 12,784 | ₹127,840 (over budget) | 86.0 | ₹87,160 (-₹13,111 to ₹197,414) | ₹53,071 (-₹7,983 to ₹120,202) |
+| Random customers | 5,000 | ₹50,000 | 33.6 | ₹34,089 (-₹5,128 to ₹77,211) | – |
+
+"Everyone" ignores the budget, so compare it with the others by profit per rupee, not by total profit.
+
+Command: `uv run python scripts/run_roi.py`
+<!-- roi_fixed_budget:end -->
