@@ -45,7 +45,7 @@ My own explanation of each design decision, written after each task.
 - CUPED finding (Task 4): variance removed is the squared correlation between the covariate and the
   outcome. `history` correlates only 0.02 with two-week spend, and 99.1% of customers spent nothing,
   so CUPED barely helps here. On simulated data where the past predicts the outcome, the same code
-  removes about 80%. The resume must not claim a CUPED gain on Hillstrom.
+  removes about 80%. There is no CUPED gain to claim on Hillstrom.
 - The CUPED estimates match a regression of spend on treatment and history to under $0.001.
 - Planning (Task 5): Hillstrom could reliably detect a rise in conversion of 0.22 points. The plan
   asked whether it was powered for the observed effect; RESULTS.md answers with the detectable rise
@@ -65,8 +65,8 @@ My own explanation of each design decision, written after each task.
 - The chart uses matplotlib, which CausalML already installs. It is not listed in pyproject.toml.
 - Uplift findings (Task 7):
   - Full Criteo: the X-learner beats the likely-buyer model on visits (Qini 0.367 vs 0.343) and loses
-    on conversions (0.360 vs 0.410). Both gaps have intervals that exclude zero. The resume must
-    give both results, or name visits explicitly.
+    on conversions (0.360 vs 0.410). Both gaps have intervals that exclude zero. Always
+    report both results together.
   - Hillstrom has only 174 buyers in the test set, so conversion rankings are mostly noise. Picking
     an email per customer did worse than sending everyone the men's email.
   - Model settings were fixed in advance. They were not tuned after seeing test results.
@@ -79,7 +79,8 @@ My own explanation of each design decision, written after each task.
   its SHA-256 matches the published one (2716e1bf...f616dc).
 - Profit findings (Task 8), men's email, Rs 50,000 budget:
   - Neither the uplift nor the likely-buyer ranking is clearly better than random. The ranges are
-    wide because only 174 test customers bought something. The resume must not claim extra profit.
+    wide because only 174 test customers bought something. There is no
+    extra profit to claim.
   - Break-even: at Rs 10 per contact, emailing everyone pays only if an extra sale earns at least
     about Rs 1,490 (10 / 0.0067 extra sales per customer).
   - Rs 10 per contact and Rs 2,500 per sale are assumptions, chosen before seeing any result.
@@ -97,3 +98,14 @@ My own explanation of each design decision, written after each task.
   buyers in its bottom 1%, as if ads put them off. Ads actually raised their conversions by 0.47
   points (+/- 0.31).
 - Full Criteo run repeated on 2026-12-22: RESULTS.md came out identical.
+- Final review (Task 10), by a fresh reviewer. Fixed, each with a test that failed first:
+  - Blank cells in any chosen column used to change the decision and the split check. Now the split
+    is checked on everyone assigned, and blanks only affect the outcome or table they belong to.
+  - Three buyers out of 3 against 0 out of 3 used to say "Ship". With few successes or failures the
+    p-value now comes from Fisher's exact test, and a decision needs the interval and p to agree.
+  - An outcome with no variation used to say "Ship" with p = 1. It now says there is not enough
+    information.
+  - The memo now says that emailing everyone could lose money.
+  - The app now reads True/False outcomes and semicolon-separated files.
+- Known gaps: no covariate balance table (the spec asks for one; the plan dropped it), and an ID column
+  can be picked as the main outcome when a file has no 0/1 column.

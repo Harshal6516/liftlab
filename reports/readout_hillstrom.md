@@ -43,7 +43,12 @@ at random. Only 174 of the unseen customers bought anything, which is too few to
 
 That depends on two numbers this data does not contain: the cost of each contact and the profit on
 each sale. At an assumed ₹10 per contact, emailing everyone breaks even when an extra sale earns
-about ₹1,490. Cheaper contacts lower that bar in proportion.
+about ₹1,490, and that figure could be anywhere from about ₹990 to ₹2,780. Cheaper contacts lower
+the bar in proportion.
+
+So profit is likely but not certain. If an extra sale earned ₹2,500, emailing the 12,784 customers
+in our test comparison would make about ₹87,000, with a range from a ₹13,000 loss to a ₹197,000
+profit.
 
 ## What to keep in mind
 
@@ -59,5 +64,5 @@ Run a new test of the men's email against no email, and record unsubscribes and 
 detect a rise as large as the one seen here (0.68 points), it needs about 3,100 customers per group.
 To allow for a smaller effect, use more.
 
-Every number comes from [RESULTS.md](../RESULTS.md), except the break-even figure, which is ₹10
-divided by 0.0067 extra purchases per customer.
+Every number comes from [RESULTS.md](../RESULTS.md), except the break-even figures. Those are ₹10
+divided by the extra purchases per customer on the unseen customers: 0.0067 (0.0036 to 0.0101).

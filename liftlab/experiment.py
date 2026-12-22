@@ -12,6 +12,8 @@ from scipy import stats
 from statsmodels.stats.multitest import multipletests
 
 BOOTSTRAP_BATCH = 50
+SIGNIFICANCE = 0.05
+SMALL_COUNT = 10  # below this many successes or failures, the normal formula is unreliable
 
 
 @dataclass(frozen=True)
@@ -56,7 +58,11 @@ def _as_arms(treated: np.ndarray, control: np.ndarray, minimum: int):
 
 
 def proportion_effect(x_t: np.ndarray, x_c: np.ndarray, alpha: float = 0.05) -> Effect:
-    """Difference between two rates (0/1 outcomes), with an unpooled normal interval."""
+    """Difference between two rates (0/1 outcomes), with an unpooled normal interval.
+
+    With few successes or failures the p-value comes from Fisher's exact test instead. The
+    interval can then exclude zero while p is above 0.05; recommend() treats that as unclear.
+    """
     x_t, x_c = _as_arms(x_t, x_c, minimum=1)
     n_t, n_c = len(x_t), len(x_c)
     p_t, p_c = x_t.mean(), x_c.mean()
@@ -73,7 +79,11 @@ def proportion_effect(x_t: np.ndarray, x_c: np.ndarray, alpha: float = 0.05) -> 
     se = np.sqrt(variance)
     margin = stats.norm.ppf(1 - alpha / 2) * se
     p_value = 2 * stats.norm.sf(abs(centre) / se)
-    return Effect(float(estimate), float(centre - margin), float(centre + margin), float(p_value))
+    counts = np.array([[x_t.sum(), n_t - x_t.sum()], [x_c.sum(), n_c - x_c.sum()]])
+    if counts.min() < SMALL_COUNT:
+        p_value = stats.fisher_exact(counts.round().astype(int)).pvalue
+    low, high = max(centre - margin, -1), min(centre + margin, 1)
+    return Effect(float(estimate), float(low), float(high), float(p_value))
 
 
 def welch_effect(y_t: np.ndarray, y_c: np.ndarray, alpha: float = 0.05) -> Effect:
@@ -135,15 +145,29 @@ def bootstrap_ci(
     return float(low), float(high)
 
 
+def clear_direction(effect: Effect) -> int:
+    """1 for a clear increase, -1 for a clear decrease, 0 if the data cannot tell.
+
+    Clear means that the interval and the p-value agree. They can disagree when there are very
+    few customers or no variation, and then neither should be trusted.
+    """
+    if not effect.p_value < SIGNIFICANCE:
+        return 0
+    return int(effect.ci_low > 0) - int(effect.ci_high < 0)
+
+
 def recommend(srm: SRMResult, effect: Effect) -> str:
     """Turn one effect into a decision. A broken randomisation overrides everything."""
     if not srm.passed:
         return "Stop: randomisation is broken (SRM failed)."
-    if effect.ci_low > 0:
+    direction = clear_direction(effect)
+    if direction > 0:
         return "Ship: the effect is positive and its 95% CI excludes zero."
-    if effect.ci_high < 0:
+    if direction < 0:
         return "Don't ship: the effect is negative and its 95% CI excludes zero."
-    return "Keep running: the 95% CI includes zero."
+    if effect.ci_low <= 0 <= effect.ci_high:
+        return "Keep running: the 95% CI includes zero."
+    return "Keep running: there is not enough information to decide."
 
 
 def bh_correct(p_values: Sequence[float], alpha: float = 0.05) -> tuple[np.ndarray, np.ndarray]:

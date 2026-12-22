@@ -137,3 +137,82 @@ def test_every_campaign_loads(app):
         app.selectbox(key="campaign").select(name).run()
         assert not app.exception
         assert not app.error
+
+
+def select(app, **choices):
+    for key, value in choices.items():
+        app.selectbox(key=key).select(value)
+    app.run()
+    assert not app.exception
+    return app
+
+
+def verdict(app) -> str:
+    boxes = [*app.success, *app.warning, *app.error]
+    starts = ("**Ship", "**Keep running", "**Don't ship", "**Stop")
+    return next(box.value for box in boxes if box.value.startswith(starts))
+
+
+def test_mostly_empty_segment_does_not_change_the_decision(app):
+    df = experiment(1000)
+    df["note"] = np.where(np.arange(1000) < 960, None, np.where(df["city"] == "Pune", "x", "y"))
+    upload(app, df)
+    before = verdict(app)
+    select(app, segment="note")
+
+    assert verdict(app) == before
+    assert "500 customers in treatment" in text(app)
+    assert "960 customers" in text(app)
+
+
+def test_blank_covariate_does_not_change_the_decision(app):
+    df = experiment(1000)
+    df["last_year"] = np.where(df["bought"] == 1, 5.0 + np.arange(1000) % 7, np.nan)
+    upload(app, df)
+    before = verdict(app)
+    select(app, before="last_year")
+
+    assert verdict(app) == before
+    assert "missing values" in "\n".join(box.value for box in app.info)
+
+
+def test_guardrail_blank_for_non_buyers_warns_without_a_false_stop(app):
+    df = experiment(1000)
+    df["amount"] = df["amount"].where(df["bought"] == 1)
+    upload(app, df)
+    app.multiselect(key="guardrails").select("amount").run()
+
+    assert not app.exception
+    assert not verdict(app).startswith("**Stop")
+    assert "500 customers in treatment" in text(app)
+    assert "If a blank means zero" in text(app)
+    assert "more often in one arm" in text(app)
+
+
+def test_missing_outcomes_do_not_hide_a_broken_split(app):
+    df = pd.DataFrame(
+        {
+            "group": ["control"] * 500 + ["new"] * 700,
+            "bought": [0.0, 1.0] * 500 + [np.nan] * 200,
+        }
+    )
+    upload(app, df)
+
+    assert verdict(app).startswith("**Stop")
+
+
+def test_rows_without_a_test_group_are_counted(app):
+    df = experiment()
+    df.loc[:49, "group"] = None
+    upload(app, df)
+
+    assert "50 rows have no test group" in text(app)
+
+
+def test_true_false_outcomes_and_semicolons_are_understood(app):
+    df = experiment()
+    df["bought"] = df["bought"] == 1
+    upload(app, df.to_csv(index=False, sep=";").encode())
+
+    assert app.selectbox(key="primary").value == "bought"
+    assert not app.error

@@ -120,3 +120,42 @@ POSITIVE = Effect(0.02, 0.01, 0.03, 0.001)
 )
 def test_recommend_branches(srm, effect, expected):
     assert recommend(srm, effect) == expected
+
+
+NOT_ENOUGH = "Keep running: there is not enough information to decide."
+
+
+@pytest.mark.parametrize(
+    "effect",
+    [
+        proportion_effect(binary(3, 3), binary(0, 3)),
+        proportion_effect(binary(3, 10), binary(0, 10)),
+        welch_effect(np.full(50, 5.0), np.full(50, 3.0)),  # no variation at all
+        Effect(np.nan, np.nan, np.nan, np.nan),
+    ],
+)
+def test_never_ships_on_too_little_information(effect):
+    assert recommend(HEALTHY, effect) == NOT_ENOUGH
+
+
+def test_rare_outcome_with_strong_evidence_still_ships():
+    effect = proportion_effect(binary(30, 1000), binary(0, 1000))
+
+    assert recommend(HEALTHY, effect).startswith("Ship")
+
+
+def test_rate_interval_stays_within_100_points():
+    effect = proportion_effect(binary(3, 3), binary(0, 3))
+
+    assert -1 <= effect.ci_low <= effect.ci_high <= 1
+
+
+def test_small_tests_do_not_raise_extra_false_alarms():
+    rng = np.random.default_rng(42)
+    shipped = [
+        recommend(HEALTHY, proportion_effect(rng.random(10) < 0.5, rng.random(10) < 0.5))
+        not in (NOT_ENOUGH, "Keep running: the 95% CI includes zero.")
+        for _ in range(2000)
+    ]
+
+    assert np.mean(shipped) <= 0.05

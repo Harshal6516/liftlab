@@ -7,7 +7,8 @@ import numpy as np
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
-from pandas.api.types import is_bool_dtype, is_numeric_dtype
+from pandas.api.types import is_numeric_dtype
+from scipy.stats import fisher_exact
 
 ROOT = Path(__file__).parent.parent
 sys.path.insert(0, str(ROOT))
@@ -68,13 +69,20 @@ def read_upload(file) -> pd.DataFrame | None:
     """The uploaded table, or None after showing what is wrong with it."""
     try:
         df = pd.read_csv(file)
+        if len(df.columns) == 1 and ";" in str(df.columns[0]):
+            file.seek(0)
+            df = pd.read_csv(file, sep=";")
     except (ValueError, UnicodeError):  # includes pandas' empty-file and parser errors
         st.error("This file could not be read. Please upload a CSV file with a header row.")
         return None
     if df.empty:
         st.error("This file has no rows. Please upload a CSV file with one row per customer.")
         return None
-    return df
+    for column in df:
+        # True/False outcomes become 1/0; blanks stay blank.
+        if df[column].notna().any() and df[column].dropna().isin([True, False]).all():
+            df[column] = df[column].astype(float)
+    return df.replace([np.inf, -np.inf], np.nan)
 
 
 @st.cache_data
@@ -139,7 +147,7 @@ def index_of(options: list, preferred: list) -> int:
 
 def choose_columns(df: pd.DataFrame, is_sample: bool) -> dict | None:
     """Ask which column is which. None after showing an error."""
-    numeric = [c for c in df if is_numeric_dtype(df[c]) and not is_bool_dtype(df[c])]
+    numeric = [c for c in df if is_numeric_dtype(df[c])]
     arm_options = [c for c in df if df[c].nunique() <= MAX_SEGMENTS]
     if not arm_options:
         st.error("No column looks like a test group. One column must say which arm each row is in.")
@@ -222,27 +230,46 @@ def choose_columns(df: pd.DataFrame, is_sample: bool) -> dict | None:
     }
 
 
-def show_experiment(df: pd.DataFrame, chosen: dict) -> None:
-    rows = df[df[chosen["arm"]].isin([chosen["control"], chosen["treatment"]])]
-    outcomes = [chosen["primary"], *chosen["guardrails"]]
-    needed = [*outcomes, *(chosen[name] for name in ("before", "segment") if chosen[name])]
-    clean = rows.replace([np.inf, -np.inf], np.nan).dropna(subset=needed)
-    if dropped := len(rows) - len(clean):
-        st.warning(f"{dropped:,} rows with missing values were left out.")
-
-    is_treated = clean[chosen["arm"]] == chosen["treatment"]
-    treated, control = clean[is_treated], clean[~is_treated]
-    if min(len(treated), len(control)) < 2:
-        st.error("Each arm needs at least two customers with complete data.")
+def warn_about_blanks(name: str, blank: pd.Series, is_treated: pd.Series) -> None:
+    """Explain rows left out of one outcome, and whether that could bias the result."""
+    if not blank.any():
         return
+    st.warning(
+        f"**{name}** is blank in {blank.sum():,} rows, which are left out of its result. "
+        "If a blank means zero, put 0 in the file and upload it again."
+    )
+    counts = [
+        [int((blank & arm).sum()), int((~blank & arm).sum())] for arm in (is_treated, ~is_treated)
+    ]
+    if fisher_exact(counts).pvalue < 0.001:
+        st.error(
+            f"**{name}** is blank more often in one arm than the other, so its result may be "
+            "misleading. Find out why before you use it."
+        )
 
+
+def show_experiment(df: pd.DataFrame, chosen: dict) -> None:
+    if unassigned := int(df[chosen["arm"]].isna().sum()):
+        st.warning(f"{unassigned:,} rows have no test group and were left out.")
+    rows = df[df[chosen["arm"]].isin([chosen["control"], chosen["treatment"]])]
+    is_treated = rows[chosen["arm"]] == chosen["treatment"]
+
+    # Check the split on everyone assigned. Leaving out blanks first could hide a broken split.
     share = chosen["planned_share"]
-    srm = srm_check([len(treated), len(control)], [share, 1 - share])
+    n_treated, n_control = int(is_treated.sum()), int((~is_treated).sum())
+    srm = srm_check([n_treated, n_control], [share, 1 - share])
+
     effects: dict[str, Effect] = {}
     table = []
-    for name in outcomes:
-        rate = is_rate(clean[name])
-        y_t, y_c = treated[name].to_numpy(float), control[name].to_numpy(float)
+    for name in [chosen["primary"], *chosen["guardrails"]]:
+        blank = rows[name].isna()
+        y_t = rows.loc[is_treated & ~blank, name].to_numpy(float)
+        y_c = rows.loc[~is_treated & ~blank, name].to_numpy(float)
+        if min(len(y_t), len(y_c)) < 2:
+            st.error(f"Each arm needs at least two customers with a value for '{name}'.")
+            return
+        warn_about_blanks(name, blank, is_treated)
+        rate = is_rate(rows[name].dropna())
         effect = effects[name] = (proportion_effect if rate else welch_effect)(y_t, y_c)
         table.append(
             {
@@ -274,17 +301,24 @@ def show_experiment(df: pd.DataFrame, chosen: dict) -> None:
     st.subheader("Was the split healthy?")
     verdict = "passed" if srm.passed else "**failed**: do not trust the results below"
     st.markdown(
-        f"Sample-ratio check (SRM) {verdict}. {len(treated):,} customers in treatment and "
-        f"{len(control):,} in control, p = {srm.p_value:.3g}. It fails below 0.001."
+        f"Sample-ratio check (SRM) {verdict}. {n_treated:,} customers in treatment and "
+        f"{n_control:,} in control, p = {srm.p_value:.3g}. It fails below 0.001."
     )
 
     st.subheader("Effects")
     st.dataframe(pd.DataFrame(table), hide_index=True, width="stretch")
 
+    # A blank in an optional column only affects the part of the page that uses that column.
+    known = rows.dropna(subset=chosen["primary"])
     if chosen["before"]:
-        show_cuped(clean, is_treated, chosen, effects[chosen["primary"]])
+        show_cuped(known, is_treated[known.index], chosen, effects[chosen["primary"]])
     if chosen["segment"]:
-        show_segments(clean, is_treated, chosen)
+        labelled = known.dropna(subset=chosen["segment"])
+        show_segments(labelled, is_treated[labelled.index], chosen)
+        if unlabelled := len(known) - len(labelled):
+            st.caption(
+                f"{unlabelled:,} customers with no {chosen['segment']} are not in this table."
+            )
 
 
 def show_cuped(clean: pd.DataFrame, is_treated: pd.Series, chosen: dict, plain: Effect) -> None:

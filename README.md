@@ -21,7 +21,7 @@ and the Criteo ad test (13.9 million users).
 | Does the engine raise false alarms? | At the rate it should: 5.0% in 10,000 simulated tests with no real effect. | [A/A check](RESULTS.md#aa_check) |
 | What does peeking do? | Checking daily and stopping at the first p < 0.05 raised false winners to 22.5%. O'Brien–Fleming limits brought them back to 5.3% (simulation). | [peeking](RESULTS.md#peeking) |
 | Does CUPED help here? | No. It removed 0.04% of the variance, because past spending barely predicts two weeks of spending. | [CUPED](RESULTS.md#cuped_hillstrom) |
-| Does uplift beat a likely-buyer model? | On Criteo visits, yes (Qini 0.367 vs 0.343). On rare conversions, no (0.360 vs 0.410). | [Criteo](RESULTS.md#uplift_criteo_full) |
+| Does uplift beat a likely-buyer model? | On Criteo visits, the X-learner did (Qini 0.367 vs 0.343) and the T-learner tied. On rare conversions, both lost (best 0.360 vs 0.410). | [Criteo](RESULTS.md#uplift_criteo_full) |
 | Does targeting pay? | On Criteo, yes: ₹50,000 spent on either ranking made a profit, while random targeting lost money. On Hillstrom, there was too little data to tell. The cost per contact and profit per sale are assumptions. | [Criteo](RESULTS.md#roi_fixed_budget_criteo), [Hillstrom](RESULTS.md#roi_fixed_budget) |
 
 ![Checking daily and stopping early creates false winners](reports/figures/peeking.png)

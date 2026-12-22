@@ -3,7 +3,7 @@
 from dataclasses import dataclass
 from typing import Literal
 
-from liftlab.experiment import Effect, SRMResult, recommend
+from liftlab.experiment import Effect, SRMResult, clear_direction, recommend
 
 
 @dataclass(frozen=True)
@@ -29,11 +29,10 @@ HILLSTROM_METRICS = (
 
 
 def _change(effect: Effect, good_direction: str) -> str:
-    if effect.ci_low > 0:
-        return "better" if good_direction == "increase" else "worse"
-    if effect.ci_high < 0:
-        return "worse" if good_direction == "increase" else "better"
-    return "no clear change"
+    direction = clear_direction(effect)
+    if direction == 0:
+        return "no clear change"
+    return "better" if (direction > 0) == (good_direction == "increase") else "worse"
 
 
 def _reason(label: str, effect: Effect, change: str) -> str:

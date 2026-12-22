@@ -58,3 +58,12 @@ def test_hillstrom_metric_roles():
     roles = {spec.name: spec.role for spec in HILLSTROM_METRICS}
 
     assert roles == {"conversion": "primary", "spend": "guardrail", "visit": "guardrail"}
+
+
+def test_weak_evidence_does_not_break_a_guardrail():
+    weak = Effect(-1.0, -1.0, -0.1, 0.10)
+
+    decision = decide(HEALTHY, WIN, {"spend": (SPEND, weak)})
+
+    assert decision.verdict.startswith("Ship")
+    assert "no clear change" in decision.reasons[1]

@@ -39,12 +39,12 @@ A significant segment next to a non-significant one does not prove that the two 
 | Email | Segment | Effect | 95% CI (uncorrected) | Adjusted p | Significant |
 | --- | --- | --- | --- | --- | --- |
 | Men's email | history_segment = 1) $0 - $100 | +0.50 pp | +0.24 pp to +0.76 pp | 0.0004 | yes |
-| Men's email | history_segment = 2) $100 - $200 | +0.48 pp | +0.16 pp to +0.81 pp | 0.0073 | yes |
+| Men's email | history_segment = 2) $100 - $200 | +0.48 pp | +0.16 pp to +0.81 pp | 0.0077 | yes |
 | Men's email | history_segment = 3) $200 - $350 | +0.85 pp | +0.39 pp to +1.30 pp | 0.00067 | yes |
 | Men's email | history_segment = 4) $350 - $500 | +0.87 pp | +0.12 pp to +1.62 pp | 0.033 | yes |
-| Men's email | history_segment = 5) $500 - $750 | +0.83 pp | +0.16 pp to +1.51 pp | 0.024 | yes |
-| Men's email | history_segment = 6) $750 - $1,000 | +2.00 pp | +0.68 pp to +3.32 pp | 0.0062 | yes |
-| Men's email | history_segment = 7) $1,000 + | +0.93 pp | -0.87 pp to +2.73 pp | 0.35 | no |
+| Men's email | history_segment = 5) $500 - $750 | +0.83 pp | +0.16 pp to +1.51 pp | 0.028 | yes |
+| Men's email | history_segment = 6) $750 - $1,000 | +2.00 pp | +0.68 pp to +3.32 pp | 0.0085 | yes |
+| Men's email | history_segment = 7) $1,000 + | +0.93 pp | -0.87 pp to +2.73 pp | 0.38 | no |
 | Men's email | zip_code = Rural | +0.53 pp | +0.02 pp to +1.04 pp | 0.057 | no |
 | Men's email | zip_code = Surburban | +0.74 pp | +0.48 pp to +1.01 pp | 3e-07 | yes |
 | Men's email | zip_code = Urban | +0.66 pp | +0.38 pp to +0.95 pp | 2.1e-05 | yes |
@@ -61,9 +61,9 @@ A significant segment next to a non-significant one does not prove that the two 
 | Women's email | history_segment = 2) $100 - $200 | +0.37 pp | +0.06 pp to +0.68 pp | 0.03 | yes |
 | Women's email | history_segment = 3) $200 - $350 | -0.07 pp | -0.42 pp to +0.28 pp | 0.71 | no |
 | Women's email | history_segment = 4) $350 - $500 | -0.22 pp | -0.82 pp to +0.39 pp | 0.51 | no |
-| Women's email | history_segment = 5) $500 - $750 | +1.02 pp | +0.33 pp to +1.71 pp | 0.0076 | yes |
-| Women's email | history_segment = 6) $750 - $1,000 | +0.87 pp | -0.21 pp to +1.94 pp | 0.15 | no |
-| Women's email | history_segment = 7) $1,000 + | +1.13 pp | -0.76 pp to +3.01 pp | 0.28 | no |
+| Women's email | history_segment = 5) $500 - $750 | +1.02 pp | +0.33 pp to +1.71 pp | 0.011 | yes |
+| Women's email | history_segment = 6) $750 - $1,000 | +0.87 pp | -0.21 pp to +1.94 pp | 0.17 | no |
+| Women's email | history_segment = 7) $1,000 + | +1.13 pp | -0.76 pp to +3.01 pp | 0.38 | no |
 | Women's email | zip_code = Rural | +0.33 pp | -0.15 pp to +0.82 pp | 0.21 | no |
 | Women's email | zip_code = Surburban | +0.26 pp | +0.03 pp to +0.48 pp | 0.033 | yes |
 | Women's email | zip_code = Urban | +0.36 pp | +0.10 pp to +0.62 pp | 0.011 | yes |
