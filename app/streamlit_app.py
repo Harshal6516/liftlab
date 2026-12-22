@@ -142,11 +142,17 @@ def index_of(options: list, preferred: list) -> int:
     return next((options.index(name) for name in preferred if name in options), 0)
 
 
+def recognise(options: list, names: tuple) -> int | None:
+    """Position of the first option with a known name, ignoring case, or None."""
+    lowered = [str(option).strip().lower() for option in options]
+    return next((lowered.index(name) for name in names if name in lowered), None)
+
+
 # ---------- Tab 1: read an experiment ----------
 
 
 def choose_columns(df: pd.DataFrame, is_sample: bool) -> dict | None:
-    """Ask which column is which. None after showing an error."""
+    """Ask which column is which. None after showing an error or asking for a choice."""
     numeric = [c for c in df if is_numeric_dtype(df[c])]
     arm_options = [c for c in df if df[c].nunique() <= MAX_SEGMENTS]
     if not arm_options:
@@ -154,11 +160,17 @@ def choose_columns(df: pd.DataFrame, is_sample: bool) -> dict | None:
         return None
 
     left, middle, right = st.columns(3)
-    text_first = sorted(arm_options, key=lambda c: c in numeric)
-    arm_guess = ["arm", "group", "variant", "treatment", text_first[0]]
+    # A wrong guess here would give a confident decision about the wrong comparison, so ask.
     arm = left.selectbox(
-        "Column with the test group", arm_options, index_of(arm_options, arm_guess), key="arm"
+        "Column with the test group",
+        arm_options,
+        recognise(arm_options, ("arm", "group", "variant", "treatment")),
+        key="arm",
+        placeholder="Choose a column",
     )
+    if arm is None:
+        st.info("Choose which column holds the test group: the arm each customer was put in.")
+        return None
     arms = sorted(df[arm].dropna().unique().tolist(), key=str)
     if len(arms) < 2:
         st.error(f"The column '{arm}' needs at least two arms to compare; it has {len(arms)}.")
@@ -169,8 +181,15 @@ def choose_columns(df: pd.DataFrame, is_sample: bool) -> dict | None:
         return None
 
     control = middle.selectbox(
-        "Control arm", arms, index_of(arms, ["control", "Control", "A", 0]), key="control"
+        "Control arm",
+        arms,
+        recognise(arms, ("control", "a", "0", "0.0")),
+        key="control",
+        placeholder="Choose an arm",
     )
+    if control is None:
+        st.info("Choose which arm is the control: the customers who did not get the change.")
+        return None
     others = [a for a in arms if a != control]
     treatment = right.selectbox(
         "Treatment arm", arms, index_of(arms, ["mens", *others]), key="treatment"

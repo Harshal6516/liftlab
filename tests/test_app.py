@@ -216,3 +216,48 @@ def test_true_false_outcomes_and_semicolons_are_understood(app):
 
     assert app.selectbox(key="primary").value == "bought"
     assert not app.error
+
+
+def has_verdict(app) -> bool:
+    boxes = [*app.success, *app.warning, *app.error]
+    return any(b.value.startswith(("**Ship", "**Keep", "**Don't", "**Stop")) for b in boxes)
+
+
+def test_unknown_group_and_control_are_asked_for_not_guessed(app):
+    # The original Hillstrom layout: the test group is "segment", next to other text columns.
+    df = experiment(1000)
+    df["segment"] = df.pop("group").map({"control": "No E-Mail", "new": "Mens E-Mail"})
+    upload(app, df)
+
+    assert app.selectbox(key="arm").value is None
+    assert "which column holds the test group" in text(app)
+    assert not has_verdict(app)
+
+    select(app, arm="segment")
+    assert app.selectbox(key="control").value is None
+    assert "which arm is the control" in text(app)
+    assert not has_verdict(app)
+
+    select(app, control="No E-Mail")
+    assert app.selectbox(key="treatment").value == "Mens E-Mail"
+    assert verdict(app).startswith("**Ship")
+
+
+def test_group_names_are_recognised_in_any_case(app):
+    df = experiment().rename(columns={"group": "Group"})
+    df["Group"] = df["Group"].str.upper()
+    upload(app, df)
+
+    assert app.selectbox(key="arm").value == "Group"
+    assert app.selectbox(key="control").value == "CONTROL"
+    assert has_verdict(app)
+
+
+def test_zero_one_group_column_uses_zero_as_control(app):
+    df = experiment()
+    df["treatment"] = (df.pop("group") == "new").astype(int)
+    upload(app, df)
+
+    assert app.selectbox(key="arm").value == "treatment"
+    assert app.selectbox(key="control").value == 0
+    assert has_verdict(app)
