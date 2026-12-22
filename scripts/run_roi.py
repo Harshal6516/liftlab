@@ -10,11 +10,18 @@ import pandas as pd
 
 from liftlab.formatting import markdown_table
 from liftlab.results import write_section
-from liftlab.roi import compare_strategies, email_campaign, profit_draws, strategy_scores
+from liftlab.roi import (
+    compare_binned_strategies,
+    compare_strategies,
+    email_campaign,
+    profit_draws,
+    strategy_scores,
+)
 
 ROOT = Path(__file__).parent.parent
 BUDGET, COST, MARGIN = 50_000, 10, 2_500  # rupees; cost and margin are assumptions
 N_BOOT = 2000
+CRITEO_AUDIENCE = 100_000
 LABELS = {
     "uplift": "Highest uplift (X-learner)",
     "likely_buyers": "Likely buyers",
@@ -83,7 +90,34 @@ def main() -> None:
         "uv run python scripts/run_roi.py",
         ROOT / "RESULTS.md",
     )
+    write_criteo()
     print("RESULTS.md updated")
+
+
+def write_criteo() -> None:
+    bins = pd.read_parquet(ROOT / "artifacts" / "criteo_test_bins.parquet")
+    results = compare_binned_strategies(bins, CRITEO_AUDIENCE, BUDGET, COST, MARGIN)
+    rows = [
+        [
+            LABELS[r.strategy],
+            f"{r.n_targeted:,}",
+            rupees(r.spend) + (" (over budget)" if r.spend > BUDGET else ""),
+            f"{r.incremental_conversions:.1f}",
+            f"{rupees(r.profit_mean)} ({rupees(r.profit_low)} to {rupees(r.profit_high)})",
+        ]
+        for r in results
+    ]
+    write_section(
+        "roi_fixed_budget_criteo",
+        f"Criteo ads, same inputs, for an audience of {CRITEO_AUDIENCE:,}. Effects are measured on "
+        "4.2 million held-out users. Criteo altered the data before publishing it, so compare the "
+        "strategies and do not read the sales as real campaign figures.\n\n"
+        + markdown_table(
+            ["Who is contacted", "Customers", "Spend", "Extra sales", "Profit (95% range)"], rows
+        ),
+        "uv run python scripts/run_roi.py",
+        ROOT / "RESULTS.md",
+    )
 
 
 if __name__ == "__main__":

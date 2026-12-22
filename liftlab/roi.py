@@ -150,3 +150,105 @@ def email_campaign(saved: pd.DataFrame, email: str) -> pd.DataFrame:
             "likely_buyers": rows[f"conversion_response_{email}"],
         }
     ).reset_index(drop=True)
+
+
+# Large campaigns (Criteo: 4.2 million test users) are summarised first. Customers are ranked
+# and cut into equal bins, and only four counts per bin are kept.
+BIN_COUNTS = ["treated", "control", "treated_conversions", "control_conversions"]
+
+
+def score_bins(
+    scores: np.ndarray, treatment01: np.ndarray, y: np.ndarray, n_bins: int = 1000
+) -> pd.DataFrame:
+    """Count customers and conversions per arm in equal bins, best scores first."""
+    scores, treated, y = _as_arrays(scores, treatment01, y)
+    order = np.argsort(-scores, kind="stable")
+    treated, y = treated[order], y[order]
+    bins = np.arange(len(y)) * n_bins // len(y)
+    counts = [treated, ~treated, treated * y, ~treated * y]
+    return pd.DataFrame(
+        {"bin": np.arange(n_bins)}
+        | {
+            name: np.bincount(bins, weights=values, minlength=n_bins).astype(int)
+            for name, values in zip(BIN_COUNTS, counts, strict=True)
+        }
+    )
+
+
+def campaign_bins(df: pd.DataFrame, n_bins: int = 1000) -> pd.DataFrame:
+    """Bins for both rankings, from the same columns email_campaign returns."""
+    return pd.concat(
+        [
+            score_bins(df[strategy], df["treated"], df["conversion"], n_bins).assign(
+                strategy=strategy
+            )
+            for strategy in ("uplift", "likely_buyers")
+        ],
+        ignore_index=True,
+    )
+
+
+def _top_share_effect(counts: np.ndarray, share: float) -> np.ndarray:
+    """Effect among the best `share` of customers. counts has shape (..., bins, 4)."""
+    position = share * counts.shape[-2]
+    # Whole bins count fully; the bin where the budget runs out counts in part.
+    weight = np.clip(position - np.arange(counts.shape[-2]), 0, 1)
+    n_t, n_c, y_t, y_c = np.moveaxis(np.einsum("...bc,b->...c", counts, weight), -1, 0)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        return y_t / n_t - y_c / n_c
+
+
+def compare_binned_strategies(
+    bins: pd.DataFrame,
+    audience: int,
+    budget: float,
+    cost_per_contact: float,
+    margin: float,
+    n_boot: int = 1000,
+    seed: int = 42,
+) -> list[ProfitResult]:
+    """Profit for all four strategies when contacting an audience like the binned customers."""
+    results = []
+    for strategy in STRATEGIES:
+        k = _customers_contacted(audience, budget, cost_per_contact, margin, strategy)
+        ranking = strategy if strategy in ("uplift", "likely_buyers") else "uplift"
+        share = k / audience if strategy == ranking else 1.0
+        counts = bins.loc[bins["strategy"] == ranking, BIN_COUNTS].to_numpy(float)
+        effect = float(_top_share_effect(counts, share))
+        if not math.isfinite(effect):
+            raise ValueError("too few customers contacted to estimate the effect; raise the budget")
+
+        # Resample customers: converted and not converted are independent Poisson counts.
+        rng = np.random.default_rng(seed)
+        converted = rng.poisson(counts[:, 2:], (n_boot, len(counts), 2))
+        others = rng.poisson(counts[:, :2] - counts[:, 2:], (n_boot, len(counts), 2))
+        draws = _top_share_effect(np.concatenate([converted + others, converted], axis=2), share)
+        low, high = np.nanquantile(draws[np.isfinite(draws)], [0.025, 0.975])
+
+        cost = k * cost_per_contact
+        results.append(
+            ProfitResult(
+                strategy=strategy,
+                n_targeted=k,
+                spend=cost,
+                incremental_conversions=effect * k,
+                profit_mean=effect * k * margin - cost,
+                profit_low=float(low * k * margin - cost),
+                profit_high=float(high * k * margin - cost),
+            )
+        )
+    return results
+
+
+def gain_curve(bins: pd.DataFrame) -> pd.DataFrame:
+    """Extra conversions per 1,000 customers in the audience as more of them are contacted."""
+    rows = []
+    for strategy, group in bins.groupby("strategy", sort=False):
+        counts = group[BIN_COUNTS].to_numpy(float)
+        rows.append({"strategy": strategy, "share": 0.0, "gain_per_1000": 0.0})
+        for share in np.linspace(0, 1, 101)[1:]:
+            effect = float(_top_share_effect(counts, share))
+            rows.append(
+                {"strategy": strategy, "share": share, "gain_per_1000": 1000 * share * effect}
+            )
+    return pd.DataFrame(rows)

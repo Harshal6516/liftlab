@@ -26,6 +26,8 @@ My own explanation of each design decision, written after each task.
 - Sending everyone the men's email beat picking per customer. What would you tell the manager?
 - Why does the simulator count extra sales instead of all sales by the contacted customers?
 - The random strategy earned the most of the three that fit the budget. Does that prove random is best?
+- Targeting pays on Criteo but not clearly on Hillstrom. What is different about the two?
+- The memo recommends emailing everyone. What would change your mind?
 
 ## Facts recorded during the build
 
@@ -84,3 +86,14 @@ My own explanation of each design decision, written after each task.
 - Choices in Task 8: "random" uses the average effect of all test customers, not one random draw,
   which would be judged on luck. The uplift strategy uses the X-learner, as the spec says, and was
   not switched after seeing the scores. A budget too small to estimate an effect gives an error.
+- App (Task 9):
+  - Added to the plan: a Criteo campaign. The app reads a small summary (1,000 ranked groups per
+    model, four counts each) instead of 4.2 million rows. Tests show it matches row-level results.
+  - Criteo, Rs 50,000 budget, audience of 100,000: likely buyers +Rs 1.14 lakh, highest uplift
+    +Rs 1.02 lakh, random -Rs 0.36 lakh. The first two ranges overlap; both clearly beat random.
+  - The example is a 5,000-customer Hillstrom sample. Visits are its main outcome because purchases
+    are too rare in a sample that small.
+- Why uplift lost to likely buyers on Criteo conversions, in part: the X-learner ranks some frequent
+  buyers in its bottom 1%, as if ads put them off. Ads actually raised their conversions by 0.47
+  points (+/- 0.31).
+- Full Criteo run repeated on 2026-12-22: RESULTS.md came out identical.

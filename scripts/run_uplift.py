@@ -17,6 +17,7 @@ from liftlab.experiment import srm_check
 from liftlab.formatting import markdown_table, points
 from liftlab.metrics import connect
 from liftlab.results import write_section
+from liftlab.roi import campaign_bins
 from liftlab.uplift import (
     bootstrap_qini,
     evaluate,
@@ -212,6 +213,19 @@ def run_criteo(sample_n: int | None) -> None:
         }
         scores["response"] = response_scores(X_train[got_ad], y[train][got_ad], X_test)
         rows += score_rows(outcome, scores, treated[test], y[test], n_boot=200)
+        if outcome == "conversion" and not sample_n:
+            # A small summary for the app, which never touches the raw data.
+            campaign = pd.DataFrame(
+                {
+                    "treated": treated[test],
+                    "conversion": y[test],
+                    "uplift": scores["x"],
+                    "likely_buyers": scores["response"],
+                }
+            )
+            campaign_bins(campaign).to_parquet(
+                ROOT / "artifacts" / "criteo_test_bins.parquet", index=False
+            )
         print(f"{outcome} done", flush=True)
 
     write_section(

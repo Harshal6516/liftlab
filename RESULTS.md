@@ -261,3 +261,18 @@ Men's email, 12,784 test customers. Budget ₹50,000, cost per contact ₹10, pr
 
 Command: `uv run python scripts/run_roi.py`
 <!-- roi_fixed_budget:end -->
+
+<!-- roi_fixed_budget_criteo:start -->
+## roi_fixed_budget_criteo
+
+Criteo ads, same inputs, for an audience of 100,000. Effects are measured on 4.2 million held-out users. Criteo altered the data before publishing it, so compare the strategies and do not read the sales as real campaign figures.
+
+| Who is contacted | Customers | Spend | Extra sales | Profit (95% range) |
+| --- | --- | --- | --- | --- |
+| Highest uplift (X-learner) | 5,000 | ₹50,000 | 60.8 | ₹101,976 (₹74,294 to ₹129,741) |
+| Likely buyers | 5,000 | ₹50,000 | 65.7 | ₹114,313 (₹86,764 to ₹143,615) |
+| Everyone | 100,000 | ₹1,000,000 (over budget) | 115.2 | -₹712,092 (-₹741,726 to -₹680,198) |
+| Random customers | 5,000 | ₹50,000 | 5.8 | -₹35,605 (-₹37,086 to -₹34,010) |
+
+Command: `uv run python scripts/run_roi.py`
+<!-- roi_fixed_budget_criteo:end -->
