@@ -199,13 +199,17 @@ def choose_columns(df: pd.DataFrame, is_sample: bool) -> dict | None:
         return None
 
     rates = [c for c in outcomes if is_rate(df[c].dropna())]
-    primary_guess = ["visit"] if is_sample else rates
+    primary_guess = "visit" if is_sample else rates[0] if len(rates) == 1 else None
     primary = left.selectbox(
         "Main outcome (higher is better)",
         outcomes,
-        index_of(outcomes, primary_guess),
+        None if primary_guess is None else outcomes.index(primary_guess),
         key="primary",
+        placeholder="Choose an outcome",
     )
+    if primary is None:
+        st.info("Choose the main outcome: the result the test was meant to improve.")
+        return None
     possible = [c for c in outcomes if c != primary]
     guardrails = middle.multiselect(
         "Guardrails: outcomes that must not get worse",

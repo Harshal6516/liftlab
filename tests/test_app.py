@@ -261,3 +261,21 @@ def test_zero_one_group_column_uses_zero_as_control(app):
     assert app.selectbox(key="arm").value == "treatment"
     assert app.selectbox(key="control").value == 0
     assert has_verdict(app)
+
+
+@pytest.mark.parametrize("extra", [True, False])
+def test_unclear_main_outcome_is_asked_for_not_guessed(app, extra):
+    # Several 0/1 columns, or none: the first may describe customers before the test.
+    df = experiment(1000)
+    if extra:
+        df.insert(0, "newbie", np.tile([0, 0, 1, 1], 250))
+    else:
+        df = df.drop(columns="bought").assign(customer_id=range(1000))
+    upload(app, df)
+
+    assert app.selectbox(key="primary").value is None
+    assert "main outcome" in text(app)
+    assert not has_verdict(app)
+
+    select(app, primary="bought" if extra else "amount")
+    assert has_verdict(app)
