@@ -1,7 +1,7 @@
 # LiftLab
 
 Experimentation and uplift workbench on the Hillstrom and Criteo randomised experiments.
-Read `SPEC.md` and the plan in `docs/superpowers/plans/`. Where they disagree, the plan wins.
+Read `README.md` for what it does and `NOTES.md` for the decisions behind it.
 
 ## Stack
 
