@@ -1,7 +1,7 @@
 # LiftLab
 
 Experimentation and uplift workbench on the Hillstrom and Criteo randomised experiments.
-Read `README.md` for what it does and `NOTES.md` for the decisions behind it.
+Read `README.md` for what it does and `RESULTS.md` for the measured results.
 
 ## Stack
 
