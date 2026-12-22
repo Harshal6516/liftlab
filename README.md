@@ -4,6 +4,8 @@
 
 **Read an A/B test correctly, then decide who should get the campaign.**
 
+**[Try the live app](https://liftlab-harshal.streamlit.app/)** (if it is asleep, wake it and give it a minute)
+
 LiftLab does two jobs on two real randomised experiments: the Hillstrom email test (64,000 customers)
 and the Criteo ad test (13.9 million users).
 
